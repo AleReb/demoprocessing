@@ -1,0 +1,18 @@
+# Processing output
+*.class
+application.*
+
+# Generated 3D exports
+*.stl
+*.obj
+
+# Local build/export folders
+build/
+out/
+.build*/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
