@@ -45,20 +45,21 @@ El sketch fue probado con Processing 4.5.2 en Windows.
 7. Selecciona `OpenCV for Processing`.
 8. Presiona `Install`.
 9. Cierra el Contribution Manager cuando ambas librerias esten instaladas.
-10. Abre el archivo `webcam_generator.pde`.
+10. Abre el archivo `webcam_generator/webcam_generator.pde`.
 11. Ejecuta el sketch con el boton `Run`.
 
 ## Estructura recomendada para GitHub
 
 ```text
-webcam_generator/
+demoprocessing/
   README.md
   .gitignore
-  webcam_generator.pde
   docs/
     images/
       opencv-library.png
       video-library.png
+  webcam_generator/
+    webcam_generator.pde
 ```
 
 ## Uso
