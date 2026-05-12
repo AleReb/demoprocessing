@@ -1,129 +1,198 @@
-# Recomendaciones y prompts para recrear el proyecto con vibe coding
+# Prompts y recomendaciones para recrear el proyecto con vibe coding
 
-Este archivo sirve como guia para pedirle a una IA generativa que recree, mejore o extienda este proyecto. El objetivo es mantener el espiritu del prototipo: un sketch de Processing que usa webcam, detecta una mano con OpenCV, convierte el movimiento en una herramienta de esculpido sobre una vasija 3D giratoria y permite exportar el resultado como STL.
+Este archivo sirve como guia para recrear, mejorar o extender el proyecto usando una IA generativa. Esta basado en el objetivo original documentado en `docs/ChatGPT.pdf`: crear en Processing una experiencia donde la webcam detecta la mano, esa mano manipula una vasija 3D procedural y la pieza puede exportarse como archivo 3D.
 
-## Resumen del proyecto
+La idea central no es pedir "un codigo cualquiera", sino guiar a la IA por etapas para llegar a un prototipo estable: camara, deteccion, geometria, interaccion y exportacion.
 
-Construye un proyecto en Processing Java Mode llamado `webcam_generator`. Debe abrir una ventana 3D, leer video desde la webcam, detectar la mano mediante OpenCV, dibujar marcadores sobre su contorno y usar un marcador activo para modificar el perfil radial de una vasija. La vasija debe rotar como una rueda de alfareria y exportarse como archivo `.stl` cuando el usuario presione `S`.
+## Objetivo del proyecto
 
-Librerias necesarias:
+Crear un sketch en `Processing 4 Java Mode` llamado `webcam_generator` que:
 
-- `processing.video.*`
-- `gab.opencv.*`
-- `org.opencv.core.*`
+- Use la webcam como entrada visual.
+- Detecte la mano con `OpenCV for Processing`.
+- Dibuje marcadores sobre el contorno detectado.
+- Use un marcador activo para modificar una vasija 3D.
+- Genere la vasija como una malla de revolucion a partir de un perfil radial.
+- Permita reiniciar, pausar el esculpido y exportar la pieza.
+- Guarde un archivo `.stl` real desde Processing, sin depender de conversion manual en Blender.
 
-Estructura minima esperada:
+## Estructura minima
 
-- `webcam_generator/webcam_generator.pde`
+La estructura minima para recrear el proyecto es:
+
+```text
+webcam_generator/
+  webcam_generator.pde
+```
 
 Archivos opcionales recomendados:
 
-- `README.md` para documentar instalacion, uso y problemas comunes.
-- `.gitignore` para excluir archivos STL generados y temporales.
-- `docs/images/` si se quieren guardar capturas de instalacion o referencia.
+- `README.md` para explicar instalacion, uso, controles y problemas comunes.
+- `.gitignore` para excluir STL, OBJ y archivos temporales generados.
+- `docs/images/` para capturas de instalacion o documentacion visual.
+- `docs/ChatGPT.pdf` como registro del proceso inicial de vibe coding.
 
-## Prompt maestro para recrear el proyecto
+## Librerias base
 
-Usa este prompt si quieres reconstruir el proyecto desde cero:
+Usar estas librerias:
 
-```text
-Crea un sketch completo en Processing 4 Java Mode llamado webcam_generator. El sketch debe usar Video Library for Processing 4 para leer una webcam de 640x480 y OpenCV for Processing para detectar una mano con una mascara HSV/HSB de tonos de piel. Dibuja tres zonas en una ventana P3D de 1280x720: vista de webcam con marcadores de mano, mascara de deteccion y una vasija 3D editable.
-
-La vasija debe estar definida por un perfil radial de varias filas y segmentos circulares. Debe girar continuamente como una rueda de alfareria. Usa el contorno principal de la mano para generar puntos marcadores y selecciona un marcador activo rojo. Ese marcador debe modificar el radio de la vasija segun su posicion X e Y en la camara. Agrega suavizado del perfil para que la forma no quede irregular.
-
-Incluye controles: S exporta la pieza actual como STL ASCII, R reinicia la vasija y espacio activa o desactiva el esculpido. Incluye HUD con estado de deteccion, estado de esculpido y mensajes de exportacion. El codigo debe ser claro, autocontenido y compatible con Processing 4.
+```processing
+import processing.video.*;
+import gab.opencv.*;
+import org.opencv.core.*;
+import java.awt.Rectangle;
 ```
 
+Evitar agregar librerias nuevas salvo que haya una razon clara. En el chat base se mencionan `Toxiclibs`, `Shapes3D`, MediaPipe y conversion con Blender, pero para este proyecto conviene mantener una version autocontenida en Processing 4 con exportacion STL manual.
+
+## Prompt maestro
+
+Usa este prompt para recrear el proyecto desde cero:
+
+```text
+Crea un proyecto en Processing 4 Java Mode llamado webcam_generator. Debe contener un sketch principal webcam_generator.pde que use Video Library for Processing 4 y OpenCV for Processing.
+
+El sketch debe abrir una ventana P3D de 1280x720, leer una webcam de 640x480, detectar una mano usando una mascara HSB/HSV, encontrar el contorno principal, dibujar marcadores sobre ese contorno y seleccionar un marcador activo rojo.
+
+Construye una vasija 3D procedural como una malla de revolucion. Usa un arreglo float[] profileRadius para definir el radio de varias filas verticales y radialSegments para los segmentos circulares. La vasija debe girar como una rueda de alfareria. El marcador activo debe modificar el perfil de la vasija: la posicion Y elige la altura afectada y la distancia X al centro de la camara define el radio deseado. Usa una brocha con falloff y suavizado del perfil.
+
+Incluye una interfaz simple con tres zonas: vista de webcam con marcadores, mascara de deteccion y modelo 3D. Agrega HUD con estado de mano detectada, estado de esculpido y mensajes de exportacion.
+
+Controles obligatorios: S exporta un STL ASCII real, R reinicia la vasija y Espacio activa o desactiva el esculpido. La exportacion debe escribir el STL manualmente con PrintWriter, triangulos, normales calculadas y tapas superior e inferior. No uses beginRaw como si fuera STL y no dependas de Toxiclibs.
+```
+
+## Flujo recomendado de vibe coding
+
+Pide el proyecto en etapas. Esto evita que la IA mezcle conceptos o entregue una exportacion falsa.
+
+1. Camara funcionando.
+   Primero confirma que `Capture` abre la webcam y dibuja la imagen.
+
+2. Deteccion de mano.
+   Agrega OpenCV, mascara HSB/HSV, contornos, filtro por area y bounding box.
+
+3. Jarron procedural sin mano.
+   Genera una vasija con `profileRadius`, `radialSegments`, `vertexFor()` y rotacion.
+
+4. Conexion mano a esculpido.
+   Usa el marcador activo para deformar el perfil con brocha suave.
+
+5. Exportacion real.
+   Escribe STL ASCII manualmente. Verifica que el archivo se guarde en la carpeta del sketch.
+
+6. Mejoras.
+   Agrega calibracion, sensibilidad, suavizado temporal, modos de esculpido y mejor geometria para impresion.
+
+## Lecciones importantes del PDF
+
+- OpenCV por contornos es suficiente para prototipo, pero no detecta dedos con precision.
+- MediaPipe seria mejor para tracking avanzado, pero agrega complejidad.
+- `beginRaw()` puede exportar geometria visible como OBJ o fallar segun el renderer; no debe presentarse como exportacion STL.
+- `PShape.save()` y APIs similares pueden ser inestables o no existir como se espera en Processing 4.
+- Toxiclibs puede servir para STL, pero puede tener problemas de compatibilidad en Processing 4.
+- Para este proyecto es mas confiable escribir el STL manualmente con `PrintWriter`.
+- Un STL imprimible debe tener malla cerrada, tapas, normales coherentes y evitar agujeros.
+- Una superficie sin grosor puede verse bien en pantalla pero fallar en un slicer.
+
 ## Prompts por modulo
+
+### Camara
+
+```text
+Implementa en Processing 4 una captura de webcam con Video Library for Processing 4. Usa Capture a 640x480 dentro de una ventana P3D de 1280x720. La camara debe iniciar en setup(), actualizarse solo cuando cam.available() sea true y mostrarse como preview en la interfaz.
+```
 
 ### Deteccion de mano
 
 ```text
-Mejora la funcion detectHand() de un sketch Processing que usa OpenCV for Processing. La funcion debe detectar la mano de forma mas estable usando HSB/HSV, operaciones morfologicas, filtros por area y bounding box. Mantiene variables como handContour, handMarkers, handCenter, activeMarker y handArea. Evita dependencias nuevas y conserva compatibilidad con Processing 4.
+Mejora la funcion detectHand() de un sketch Processing que usa OpenCV for Processing. Debe cargar la imagen de la webcam, espejarla si hace falta, convertir a HSB/HSV, crear una mascara de piel con Core.inRange(), limpiar ruido con blur/dilate/erode/threshold, encontrar contornos y quedarse con el contorno principal usando area y bounding box. Mantiene variables como handContour, handMarkers, handCenter, activeMarker y handArea.
 ```
 
-### Esculpido de la vasija
+### Marcadores
 
 ```text
-Implementa o mejora una funcion sculptVessel(PVector marker) para deformar una vasija 3D en Processing. La vasija esta representada por float[] profileRadius, profileCount, radialSegments y vesselHeight. La posicion Y del marcador elige la fila del perfil y la distancia X al centro de la camara define el radio deseado. Usa una brocha con falloff suave y aplica smoothProfile() para evitar saltos.
+Agrega marcadores visuales al contorno de la mano. Usa puntos espaciados del contorno principal y dibujalos sobre el preview de webcam. Selecciona un activeMarker en rojo para controlar la herramienta de esculpido. Si no hay mano detectada, el sketch debe seguir funcionando sin lanzar errores.
 ```
 
-### Malla 3D
+### Vasija 3D
 
 ```text
-Crea funciones para dibujar una vasija 3D en Processing P3D desde un perfil radial. Usa QUAD_STRIP, normales basicas, anillos de referencia y una base circular que simule una rueda de alfareria. Debe existir una funcion vertexFor(row, segment) que retorne un PVector con la posicion 3D de cada vertice.
+Crea una vasija 3D procedural en Processing P3D usando una malla de revolucion. Define profileRadius, profileCount, radialSegments y vesselHeight. Implementa vertexFor(row, segment), drawVesselMesh() y drawProfileRings(). La vasija debe tener una forma inicial organica tipo ceramica y girar lentamente como una rueda de alfareria.
+```
+
+### Esculpido
+
+```text
+Implementa sculptVessel(PVector marker). La posicion Y del marcador debe elegir una fila del perfil y la distancia X al centro de la camara debe definir el radio deseado. Usa una brocha de varias filas, falloff con coseno y lerp para deformar gradualmente. Luego aplica smoothProfile() para evitar cambios bruscos.
 ```
 
 ### Exportacion STL
 
 ```text
-Agrega exportacion STL ASCII a una malla de revolucion en Processing. Recorre las filas del perfil y los segmentos radiales, escribe dos triangulos por cuadrilatero, agrega tapas superior e inferior, calcula normales con producto cruz y guarda el archivo con timestamp. El control debe activarse con la tecla S.
+Implementa exportSTL() en Processing 4 sin librerias externas. Debe crear un archivo STL ASCII con nombre unico usando timestamp. Recorre la malla de la vasija, escribe dos triangulos por cada cuadrilatero, agrega tapa inferior y tapa superior, calcula normales con producto cruz y escribe vertex/facet con PrintWriter. Al terminar, muestra el nombre del archivo exportado en el HUD y en consola.
 ```
 
 ### Documentacion
 
 ```text
-Escribe un README en espanol para un proyecto Processing llamado Webcam Generator. Debe explicar que hace, requisitos, instalacion de Video Library for Processing 4 y OpenCV for Processing, estructura del repositorio, controles, exportacion STL, consejos para mejorar la deteccion y problemas comunes.
+Escribe un README en espanol para este proyecto. Debe explicar el objetivo, requisitos, instalacion de Video Library for Processing 4 y OpenCV for Processing, como ejecutar el sketch, controles, donde quedan los STL exportados, consejos de iluminacion para detectar la mano y problemas comunes.
 ```
 
-## Recomendaciones para mejorar el proyecto
+## Recomendaciones de mejora
 
-1. Agregar calibracion interactiva de color de piel.
-   En vez de usar rangos fijos en `Core.inRange()`, permite que el usuario haga clic sobre la mano para capturar valores HSB promedio y ajustar tolerancias.
+1. Calibracion interactiva.
+   Permite hacer clic sobre la mano para capturar valores HSB promedio y ajustar tolerancias.
 
-2. Separar la vista de mascara real de la imagen procesada.
-   Actualmente `opencv.getOutput()` depende del estado interno de OpenCV. Una mejora seria guardar y renderizar explicitamente la mascara final para depuracion.
+2. Suavizado temporal del marcador.
+   Guarda el marcador activo anterior y mezcla con `lerp()` para evitar vibracion.
 
-3. Mejorar el marcador activo.
-   El marcador actual se elige por cercania horizontal al centro de la camara. Puede mejorarse usando el punto mas alto, la punta del dedo indice, convex hull o convexity defects.
+3. Mejor seleccion del punto activo.
+   Cambia la seleccion por cercania al centro por punta de dedo, punto mas alto, convex hull o convexity defects.
 
-4. Agregar controles de sensibilidad.
-   Usa teclas para modificar tamano de brocha, intensidad de esculpido, suavizado, radio minimo y radio maximo durante la ejecucion.
+4. Controles de sensibilidad.
+   Agrega teclas para cambiar tamano de brocha, fuerza de esculpido, suavizado, radio minimo y radio maximo.
 
-5. Evitar vibracion del esculpido.
-   Aplica suavizado temporal al `activeMarker` con `lerp()` entre la posicion anterior y la nueva.
+5. Modos de esculpido.
+   Crea modos para empujar, tirar, suavizar, inflar o congelar zonas del perfil.
 
-6. Crear modos de esculpido.
-   Agrega modo empujar, modo tirar, modo suavizar y modo congelar perfil. Se pueden controlar con teclas numericas.
+6. Malla mas imprimible.
+   Agrega grosor de pared, base solida y escala pensada en milimetros.
 
-7. Mejorar la geometria del STL.
-   Verifica orientacion de normales, escala en milimetros, grosor de pared y piezas cerradas para impresion 3D.
+7. Presets.
+   Guarda y carga `profileRadius` como JSON o CSV para continuar una pieza sin depender solo del STL.
 
-8. Agregar guardado de presets.
-   Permite guardar y cargar `profileRadius` como JSON o CSV para continuar una pieza sin depender solo del STL exportado.
+8. Mejor depuracion visual.
+   Muestra la mascara final real, area detectada, bounding box, centro de mano y valores HSB actuales.
 
-9. Modularizar el sketch.
-   Si el archivo crece, separa responsabilidades en pestanas de Processing: deteccion, vasija, exportacion, interfaz y utilidades.
+9. Mejor interfaz.
+   Agrega una vista lateral del perfil, estado de camara, nombre del ultimo STL y controles actuales.
 
-10. Mejorar la experiencia visual.
-    Agrega materiales, luces mas claras, sombra simple, indicadores de eje y una vista lateral del perfil para entender mejor la deformacion.
+10. Tracking avanzado.
+    Si el proyecto crece, evaluar MediaPipe para 21 puntos de mano, gestos, pinza y control con dos manos.
 
-## Tips para pedir cambios a una IA
+## Errores que la IA debe evitar
 
-- Pide cambios pequenos y verificables: una funcion, un control o una mejora visual por vez.
-- Menciona siempre que el entorno es `Processing 4 Java Mode`.
-- Indica que no debe reemplazar las librerias base salvo que sea necesario.
-- Pide que conserve los controles existentes: `S`, `R` y `Espacio`.
-- Pide que explique cualquier nuevo parametro configurable.
-- Si algo falla, pega el error completo de Processing y pide una correccion puntual.
-- Si la deteccion de mano es mala, describe iluminacion, fondo, camara y color de piel aproximado.
-- Si el STL no abre bien, pide revisar orientacion de triangulos, tapas, normales y escala.
-
-## Prompt para evolucionar la version actual
-
-```text
-Tengo un sketch de Processing 4 que usa webcam, OpenCV, deteccion de mano, una vasija 3D generada por perfil radial y exportacion STL. Quiero mejorar la version actual sin reescribir todo. Lee el codigo existente, conserva sus nombres principales cuando sea razonable y aplica cambios incrementales. Prioriza estabilidad de deteccion, suavizado del marcador activo, controles de sensibilidad y exportacion STL confiable.
-```
+- Decir que `beginRaw()` exporta STL real.
+- Usar `PShape.save()` como solucion garantizada en Processing 4.
+- Entregar exportacion OBJ cuando se pidio STL.
+- Olvidar `import java.awt.Rectangle;` si usa `getBoundingBox()`.
+- Crear una malla abierta sin tapas y llamarla "lista para impresion 3D".
+- Reescribir todo el proyecto cuando solo se pide mejorar una funcion.
+- Agregar dependencias grandes antes de confirmar que la version base funciona.
 
 ## Checklist de calidad
 
 - El sketch compila en Processing 4.
 - La webcam abre y muestra imagen.
-- La mascara de deteccion permite depurar si la mano esta siendo detectada.
+- La mascara permite depurar la deteccion.
 - El contorno principal ignora ruido pequeno.
+- Los marcadores se dibujan sobre la mano.
 - El marcador activo se dibuja en rojo.
 - La vasija se deforma de forma gradual.
+- La escena 3D mantiene rotacion y luces.
 - `R` reinicia la pieza.
 - `Espacio` pausa o reactiva el esculpido.
-- `S` exporta un STL con nombre unico.
+- `S` exporta un archivo `.stl` real con nombre unico.
+- El STL tiene triangulos, normales y tapas superior/inferior.
 - El README explica instalacion, uso y problemas comunes.
+
